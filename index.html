@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="抽一个">
+<title>抽一个</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:#f6f3ed;color:#1c1c1e;-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.5;
+  }
+  .app{max-width:520px;margin:0 auto;padding:0 18px calc(88px + env(safe-area-inset-bottom))}
+
+  .hd{padding:24px 0 4px}
+  .hd h1{margin:0;font-size:23px;letter-spacing:.5px;font-weight:700}
+  .hd .sub{margin:6px 0 10px;font-size:13px;color:#8a8781}
+
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:6px 12px;
+    border-radius:999px;background:#fff;border:1px solid #e8e2d7;color:#7c7a76;font-weight:600}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:#c9c3b8;flex:none}
+  .pill.ok .dot{background:#2f6b52}
+  .pill.syncing .dot{background:#d99a3f;animation:pulse 1s infinite}
+  .pill.err .dot{background:#c0684a}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  .section-label{font-size:12px;color:#8a8781;letter-spacing:1.5px;margin:20px 0 10px;font-weight:600}
+
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{appearance:none;border:1px solid #ddd8ce;background:#fff;color:#3a3835;padding:10px 15px;
+    border-radius:999px;font-size:14.5px;font-weight:500;display:inline-flex;align-items:center;gap:7px;
+    cursor:pointer;transition:.18s ease;font-family:inherit}
+  .chip .chip-num{font-size:11px;color:#a9a49b;font-weight:600}
+  .chip.on{background:#2f6b52;border-color:#2f6b52;color:#fff;box-shadow:0 6px 16px -8px rgba(47,107,82,.9)}
+  .chip.on .chip-num{color:rgba(255,255,255,.72)}
+
+  .btn{appearance:none;border:1px solid transparent;border-radius:14px;font-size:16px;font-weight:600;
+    padding:14px 18px;cursor:pointer;font-family:inherit;transition:.15s ease;min-height:52px}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:#2f6b52;color:#fff;box-shadow:0 10px 24px -14px rgba(47,107,82,1)}
+  .btn.primary:disabled{background:#cfd6d2;box-shadow:none;color:#fff}
+  .btn.ghost{background:#fff;border-color:#ddd8ce;color:#3a3835}
+  .btn.big{width:100%;margin-top:22px}
+  .btn.mini{padding:8px 12px;font-size:13px;min-height:38px;border-radius:11px;font-weight:600}
+  .btn.dashed{width:100%;margin-top:14px;background:transparent;border:1.5px dashed #d3cdc2;color:#8a8781;font-size:15px}
+
+  #drawArea{margin-top:8px}
+  .result-box{background:#fff;border:1px solid #ece7dd;border-radius:22px;padding:34px 20px 26px;
+    text-align:center;margin-top:22px;box-shadow:0 18px 40px -30px rgba(38,32,24,.6)}
+  .result-box.accepted{border-color:#bcd8c9;background:linear-gradient(180deg,#f2f9f5,#fff 60%)}
+  .result-box.over{background:#faf8f3;border-style:dashed}
+  .result-label{font-size:11.5px;letter-spacing:2px;color:#a9a49b;font-weight:600}
+  .result-name{margin:12px 0 10px;font-size:clamp(32px,10.5vw,46px);font-weight:800;letter-spacing:1px;
+    line-height:1.2;word-break:break-word}
+  .result-name.small{font-size:21px;font-weight:700;letter-spacing:0}
+  .result-meta{font-size:12.5px;color:#98938a}
+  .result-name.rolling{opacity:.55}
+
+  .actions{display:flex;gap:10px;margin-top:16px}
+  .actions .btn{flex:1}
+  .rejected-line{margin-top:14px;font-size:12.5px;color:#a9a49b;line-height:1.7;word-break:break-word}
+  .rejected-line b{color:#c0684a;font-weight:600}
+
+  .hist-item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #ece7dd;font-size:14px}
+  .hist-item:last-child{border-bottom:none}
+  .hist-item .c{color:#8a8781;font-size:12.5px}
+  .hint{font-size:13px;color:#a9a49b;line-height:1.65}
+  .hint.small{font-size:12.5px}
+
+  .row-between{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}
+  .row-between .section-label{margin:0}
+  .row-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+  .cat-card{background:#fff;border:1px solid #ece7dd;border-radius:18px;padding:14px;margin-top:12px}
+  .cat-head{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #f1ede5}
+  .cat-name{flex:1;border:none;background:transparent;font-size:16.5px;font-weight:700;font-family:inherit;
+    color:#1c1c1e;padding:6px 2px;outline:none;min-width:0}
+  .cat-name:focus{border-bottom:1.5px solid #2f6b52}
+  .icon-btn{appearance:none;border:none;background:#f4f1ea;color:#8a8781;width:30px;height:30px;
+    border-radius:9px;font-size:17px;line-height:1;cursor:pointer;flex:none}
+  .icon-btn.danger{width:auto;padding:0 10px;font-size:12.5px;color:#c0684a;background:#fbeeea}
+  .opt-list{padding-top:6px}
+  .opt-row{display:flex;align-items:center;gap:8px;padding:2px 0}
+  .opt-input{flex:1;border:1px solid transparent;background:#faf8f3;font-size:15px;font-family:inherit;
+    color:#3a3835;padding:9px 11px;border-radius:10px;outline:none;min-width:0}
+  .opt-input:focus{background:#fff;border-color:#2f6b52}
+  .add-row{display:flex;gap:8px;margin-top:10px}
+  .new-opt{flex:1;border:1px solid #ece7dd;background:#faf8f3;border-radius:11px;padding:10px 12px;
+    font-size:14px;font-family:inherit;outline:none;min-width:0}
+  .new-opt:focus{border-color:#2f6b52;background:#fff}
+
+  .roomcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:800;
+    letter-spacing:2px;margin:12px 0 14px;color:#2f6b52}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(252,251,248,.94);
+    backdrop-filter:blur(14px);border-top:1px solid #eae5db;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:20}
+  .tabbar .tab{flex:1;appearance:none;border:none;background:transparent;font-family:inherit;font-size:13.5px;
+    color:#a9a49b;font-weight:600;padding:10px 0;cursor:pointer;letter-spacing:.5px}
+  .tabbar .tab.on{color:#2f6b52}
+
+  .modal{position:fixed;inset:0;background:rgba(28,24,18,.42);display:flex;align-items:flex-end;
+    justify-content:center;z-index:50}
+  .modal[hidden]{display:none}
+  .modal-card{width:100%;max-width:520px;background:#fff;border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+    max-height:88vh;overflow:auto}
+  .modal-title{font-size:17px;font-weight:700;margin-bottom:8px}
+  .modal textarea,.modal input[type=text],.modal input[type=password]{
+    width:100%;margin-top:10px;border:1px solid #ece7dd;border-radius:13px;padding:12px;
+    font-family:inherit;font-size:13.5px;line-height:1.6;color:#3a3835;background:#faf8f3;outline:none}
+  .modal textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;resize:vertical}
+  .modal textarea:focus,.modal input:focus{border-color:#2f6b52;background:#fff}
+  .modal-actions{display:flex;gap:9px;margin-top:14px}
+  .modal-actions .btn{flex:1;min-height:46px;font-size:14.5px;padding:10px}
+  .modal-actions.col{flex-direction:column}
+  .step{font-size:12.5px;color:#8a8781;font-weight:600;margin:16px 0 2px;letter-spacing:.5px}
+  pre.sql{background:#faf8f3;border:1px solid #ece7dd;border-radius:12px;padding:11px;font-size:11px;
+    line-height:1.55;overflow:auto;margin:8px 0 0;white-space:pre-wrap;word-break:break-all;color:#5b5952}
+
+  .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
+    background:rgba(28,24,18,.9);color:#fff;font-size:13.5px;padding:11px 18px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.25s ease;z-index:60;max-width:86vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <h1>抽一个</h1>
+    <p class="sub" id="subTitle">选一个大类，抽到满意为止</p>
+    <button class="pill local" id="statusPill" style="border:1px solid #e8e2d7;cursor:pointer"><i class="dot"></i>本机模式</button>
+  </header>
+
+  <main>
+    <section id="tab-draw">
+      <div id="catPicker">
+        <div class="section-label">选择大类</div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div id="drawArea"></div>
+      <div id="histWrap" hidden>
+        <div class="section-label">最近结果</div>
+        <div id="histList"></div>
+      </div>
+    </section>
+
+    <section id="tab-pool" hidden>
+      <div class="section-label">共享与同步</div>
+      <div class="cat-card" id="syncCard" style="margin-top:0"></div>
+
+      <div class="row-between">
+        <div class="section-label">池子设置</div>
+        <button class="btn mini ghost" id="btnBackup">备份 / 恢复</button>
+      </div>
+      <div id="poolList"></div>
+      <button class="btn dashed" id="btnAddCat">＋ 新增大类</button>
+      <p class="hint" style="margin-top:18px" id="poolTip">改动会自动保存在这台设备的浏览器里。换手机或清了缓存，请用上面的「备份 / 恢复」带走一份。</p>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab on" data-tab="draw">抽取</button>
+    <button class="tab" data-tab="pool">池子</button>
+  </nav>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modalBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LS = {
+    pool: "chouyi.pool.v3",
+    hist: "chouyi.hist.v3",
+    sync: "chouyi.sync.v3",
+    bak:  "chouyi.pool.bak.v3"
+  };
+
+  var DEFAULT_POOL = [
+    { id: "c1", name: "正餐", items: ["火锅", "烤肉", "面条", "饺子", "炒菜"] },
+    { id: "c2", name: "小吃", items: ["酸辣粉", "凉面", "锅贴", "鸡排"] },
+    { id: "c3", name: "甜品", items: ["冰粉", "红糖糍粑", "蛋糕"] }
+  ];
+
+  var SQL_TEXT =
+"create table if not exists public.pool_rooms (\n" +
+"  room_code text primary key,\n" +
+"  data jsonb not null default '{}'::jsonb,\n" +
+"  version bigint not null default 1,\n" +
+"  updated_at timestamptz not null default now()\n" +
+");\n" +
+"alter table public.pool_rooms enable row level security;\n" +
+"grant select, insert, update on public.pool_rooms to anon;\n" +
+"drop policy if exists \"anon read rooms\" on public.pool_rooms;\n" +
+"drop policy if exists \"anon create rooms\" on public.pool_rooms;\n" +
+"drop policy if exists \"anon update rooms\" on public.pool_rooms;\n" +
+"create policy \"anon read rooms\" on public.pool_rooms\n" +
+"  for select to anon using (true);\n" +
+"create policy \"anon create rooms\" on public.pool_rooms\n" +
+"  for insert to anon with check (true);\n" +
+"create policy \"anon update rooms\" on public.pool_rooms\n" +
+"  for update to anon using (true) with check (true);";
+
+  var S = {
+    pool: [], history: [], selectedCatId: null,
+    round: null, rolling: false, tab: "draw", conflict: null,
+    sync: { url: "", key: "", room: "", version: 0, status: "off", lastSync: 0 }
+  };
+
+  /* ---------- 基础工具 ---------- */
+  function $(id) { return document.getElementById(id); }
+  function uid() { return "c" + Math.random().toString(36).slice(2, 9); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+    });
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+  function copyText(txt, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast(okMsg || "已复制"); },
+        function () { toast("复制失败，请长按手动复制"); });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast(okMsg || "已复制"); }
+      catch (e) { toast("复制失败，请长按手动复制"); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ---------- 存取 ---------- */
+  function normalizePool(arr) {
+    var out = [];
+    if (!Array.isArray(arr)) return out;
+    for (var i = 0; i < arr.length; i++) {
+      var c = arr[i];
+      if (!c || typeof c.name !== "string") continue;
+      out.push({
+        id: c.id || uid(),
+        name: String(c.name),
+        items: Array.isArray(c.items) ? c.items.map(String) : []
+      });
+    }
+    return out;
+  }
+  function savePoolLocal() {
+    try { localStorage.setItem(LS.pool, JSON.stringify(S.pool)); } catch (e) {}
+  }
+  function saveSync() {
+    try { localStorage.setItem(LS.sync, JSON.stringify(S.sync)); } catch (e) {}
+  }
+  function saveHist() {
+    try { localStorage.setItem(LS.hist, JSON.stringify(S.history.slice(0, 8))); } catch (e) {}
+  }
+
+  function boot() {
+    try {
+      var raw = localStorage.getItem(LS.pool);
+      if (raw) S.pool = normalizePool(JSON.parse(raw));
+      var h = JSON.parse(localStorage.getItem(LS.hist) || "[]");
+      if (Array.isArray(h)) S.history = h;
+      var sy = JSON.parse(localStorage.getItem(LS.sync) || "null");
+      if (sy) {
+        S.sync.url = sy.url || "";
+        S.sync.key = sy.key || "";
+        S.sync.room = sy.room || "";
+        S.sync.version = sy.version || 0;
+        S.sync.lastSync = sy.lastSync || 0;
+      }
+    } catch (e) {}
+
+    if (!S.pool.length) { S.pool = JSON.parse(JSON.stringify(DEFAULT_POOL)); savePoolLocal(); }
+
+    // 分享链接带参数：一键加入
+    var q = new URLSearchParams(location.search);
+    if (q.get("room")) {
+      S.sync.room = String(q.get("room")).toUpperCase();
+      if (q.get("u")) S.sync.url = q.get("u");
+      if (q.get("k")) S.sync.key = q.get("k");
+      S.sync.version = 0;
+      saveSync();
+      setTimeout(function () { pull(false); }, 200);
+    }
+
+    S.selectedCatId = S.pool[0] ? S.pool[0].id : null;
+    S.sync.status = S.sync.room ? "idle" : "off";
+  }
+
+  function getCat(id) {
+    for (var i = 0; i < S.pool.length; i++) if (S.pool[i].id === id) return S.pool[i];
+    return null;
+  }
+
+  /* ---------- 云端 ---------- */
+  function cloudReady() { return !!(S.sync.url && S.sync.key); }
+  function ep(p) { return S.sync.url.replace(/\/+$/, "") + p; }
+  function hdrs(extra) {
+    var h = {
+      "apikey": S.sync.key,
+      "Authorization": "Bearer " + S.sync.key,
+      "Content-Type": "application/json"
+    };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function docOf() { return { pool: S.pool, updatedAt: Date.now() }; }
+
+  function cloudGet(room) {
+    return fetch(ep("/rest/v1/pool_rooms?room_code=eq." + encodeURIComponent(room) + "&select=*"), { headers: hdrs() })
+      .then(function (r) {
+        if (!r.ok) throw new Error("读取失败 HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (arr) { return arr && arr[0] ? arr[0] : null; });
+  }
+  function cloudInsert(room, doc) {
+    return fetch(ep("/rest/v1/pool_rooms"), {
+      method: "POST",
+      headers: hdrs({ "Prefer": "return=representation" }),
+      body: JSON.stringify([{ room_code: room, data: doc, version: 1 }])
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error("创建失败 " + t.slice(0, 80)); });
+      return r.json();
+    }).then(function (arr) { return arr[0]; });
+  }
+  function cloudPatch(room, doc, expected) {
+    return fetch(ep("/rest/v1/pool_rooms?room_code=eq." + encodeURIComponent(room) + "&version=eq." + expected), {
+      method: "PATCH",
+      headers: hdrs({ "Prefer": "return=representation" }),
+      body: JSON.stringify({ data: doc, version: expected + 1, updated_at: new Date().toISOString() })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error("保存失败 " + t.slice(0, 80)); });
+      return r.json();
+    }).then(function (arr) { return arr && arr.length ? arr[0] : null; });
+  }
+
+  function applyDoc(doc, keepBackup) {
+    if (!doc || !Array.isArray(doc.pool)) return false;
+    if (keepBackup) {
+      try { localStorage.setItem(LS.bak, JSON.stringify(S.pool)); } catch (e) {}
+    }
+    S.pool = normalizePool(doc.pool);
+    savePoolLocal();
+    if (!getCat(S.selectedCatId)) S.selectedCatId = S.pool[0] ? S.pool[0].id : null;
+    render();
+    return true;
+  }
+
+  function setStatus(st) { S.sync.status = st; renderStatus(); renderSyncCard(); }
+
+  function pull(silent) {
+    if (!cloudReady() || !S.sync.room) return Promise.resolve();
+    setStatus("syncing");
+    return cloudGet(S.sync.room).then(function (row) {
+      if (!row) {
+        setStatus("idle");
+        if (!silent) toast("房间里还没有数据，编辑后会自动上传");
+        return;
+      }
+      if (row.version > S.sync.version) {
+        applyDoc(row.data, false);
+        S.sync.version = row.version;
+        S.sync.lastSync = Date.now();
+        saveSync();
+        if (!silent) toast("已同步到最新");
+      } else if (!silent) {
+        toast("已是最新");
+      }
+      setStatus("ok");
+    }).catch(function (e) {
+      setStatus("error");
+      if (!silent) toast(e.message || "同步失败");
+    });
+  }
+
+  var pushTimer = null;
+  function markDirty() {
+    savePoolLocal();
+    if (!cloudReady() || !S.sync.room) return;
+    setStatus("idle");
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { push(); }, 900);
+  }
+
+  function push() {
+    if (!cloudReady() || !S.sync.room) return Promise.resolve();
+    setStatus("syncing");
+    return cloudGet(S.sync.room).then(function (row) {
+      if (!row) {
+        return cloudInsert(S.sync.room, docOf()).then(function (r) {
+          S.sync.version = r.version;
+          S.sync.lastSync = Date.now();
+          saveSync(); setStatus("ok"); renderStatus();
+        });
+      }
+      if (row.version !== S.sync.version) {
+        setStatus("conflict");
+        showConflict(row);
+        return;
+      }
+      return cloudPatch(S.sync.room, docOf(), row.version).then(function (r) {
+        if (!r) { setStatus("conflict"); showConflict(row); return; }
+        S.sync.version = r.version;
+        S.sync.lastSync = Date.now();
+        saveSync(); setStatus("ok"); renderStatus();
+      });
+    }).catch(function (e) {
+      setStatus("error");
+      toast(e.message || "保存到云端失败");
+    });
+  }
+
+  /* ---------- 抽取 ---------- */
+  function startRound(catId) {
+    var cat = getCat(catId);
+    if (!cat) { toast("先选一个大类"); return; }
+    if (!cat.items.length) { toast("这个大类里还没有选项"); return; }
+    S.round = {
+      catId: cat.id, catName: cat.name,
+      remaining: cat.items.slice(), rejected: [],
+      current: null, status: "drawing"
+    };
+    drawNext();
+  }
+
+  function drawNext() {
+    var r = S.round;
+    if (!r || r.status !== "drawing") return;
+    if (!r.remaining.length) {
+      r.status = "over"; r.current = null; S.rolling = false; render(); return;
+    }
+    var i = Math.floor(Math.random() * r.remaining.length);
+    var item = r.remaining.splice(i, 1)[0];
+    r.current = item;
+    animate(item);
+  }
+
+  function animate(item) {
+    S.rolling = true;
+    render();
+    var cat = getCat(S.round.catId);
+    var source = (cat && cat.items.length) ? cat.items : [item];
+    var start = Date.now();
+    var timer = setInterval(function () {
+      if (Date.now() - start > 620) {
+        clearInterval(timer); S.rolling = false; render(); return;
+      }
+      var node = $("rollingText");
+      if (node) node.textContent = source[Math.floor(Math.random() * source.length)];
+    }, 65);
+  }
+
+  function rejectCurrent() {
+    var r = S.round;
+    if (!r || r.status !== "drawing" || !r.current) return;
+    r.rejected.push(r.current);
+    r.current = null;
+    drawNext();
+  }
+
+  function acceptCurrent() {
+    var r = S.round;
+    if (!r || r.status !== "drawing" || !r.current) return;
+    r.status = "accepted";
+    S.history.unshift({ cat: r.catName, item: r.current, t: Date.now() });
+    saveHist();
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    render();
+  }
+
+  function resetRound() {
+    S.round = null; S.rolling = false;
+    render();
+    if (cloudReady() && S.sync.room && S.sync.status !== "syncing") pull(true);
+  }
+
+  /* ---------- 渲染：状态 ---------- */
+  function statusText() {
+    if (!cloudReady()) return "本机模式";
+    if (!S.sync.room) return "云端已连接 · 未加入房间";
+    if (S.sync.status === "syncing") return "同步中…";
+    if (S.sync.status === "conflict") return "有冲突待处理";
+    if (S.sync.status === "error") return "同步失败";
+    if (S.sync.status === "ok") {
+      if (!S.sync.lastSync) return "房间 " + S.sync.room;
+      var d = new Date(S.sync.lastSync);
+      return "已同步 " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    }
+    return "待同步";
+  }
+  function pillClass() {
+    if (!cloudReady() || !S.sync.room) return "local";
+    if (S.sync.status === "ok") return "ok";
+    if (S.sync.status === "syncing") return "syncing";
+    if (S.sync.status === "error" || S.sync.status === "conflict") return "err";
+    return "";
+  }
+  function renderStatus() {
+    var p = $("statusPill");
+    p.className = "pill " + pillClass();
+    p.innerHTML = '<i class="dot"></i>' + esc(statusText()) +
+      (S.sync.room ? " · " + S.sync.room : "");
+    p.style.cursor = "pointer";
+  }
+
+  function renderSyncCard() {
+    var el = $("syncCard");
+    var html = "";
+
+    if (!cloudReady()) {
+      html =
+        '<span class="pill local"><i class="dot"></i>本机模式</span>' +
+        '<p class="hint" style="margin-top:12px">现在池子只存在这台手机的浏览器里。想让几个人一起维护同一份池子，接一个免费的 Supabase，之后用房间码共享。</p>' +
+        '<button class="btn mini" data-act="open-cloud" style="margin-top:12px">开启云端共享</button>';
+    } else if (!S.sync.room) {
+      html =
+        '<span class="pill"><i class="dot"></i>云端已连接 · 未加入房间</span>' +
+        '<p class="hint" style="margin-top:12px">还没有加入任何房间。新建一个，或输入朋友给你的房间码加入。</p>' +
+        '<div class="row-btns" style="margin-top:12px">' +
+          '<button class="btn mini" data-act="create">新建房间</button>' +
+          '<button class="btn mini ghost" data-act="join">加入房间</button>' +
+          '<button class="btn mini ghost" data-act="open-cloud">修改配置</button>' +
+        "</div>";
+    } else {
+      html =
+        '<span class="pill ' + pillClass() + '"><i class="dot"></i>' + esc(statusText()) + "</span>" +
+        '<div class="roomcode">' + esc(S.sync.room) + "</div>" +
+        '<p class="hint small" style="margin:0 0 12px">把这个房间分享给朋友，大家改的就是同一份池子。</p>' +
+        '<div class="row-btns">' +
+          '<button class="btn mini" data-act="share">复制分享链接</button>' +
+          '<button class="btn mini ghost" data-act="pull">立即刷新</button>' +
+          '<button class="btn mini ghost" data-act="leave">退出房间</button>' +
+        "</div>";
+    }
+    el.innerHTML = html;
+  }
+
+  /* ---------- 渲染：抽取页 ---------- */
+  function renderChips() {
+    var wrap = $("chips");
+    if (!S.pool.length) {
+      wrap.innerHTML = '<div class="hint">还没有大类，去「池子」页添加。</div>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < S.pool.length; i++) {
+      var c = S.pool[i];
+      html += '<button class="chip' + (c.id === S.selectedCatId ? " on" : "") + '" data-cat="' + c.id + '">' +
+        esc(c.name) + '<span class="chip-num">' + c.items.length + "</span></button>";
+    }
+    wrap.innerHTML = html;
+  }
+
+  function renderDrawArea() {
+    var area = $("drawArea");
+    $("catPicker").hidden = !!S.round;
+
+    if (!S.round) {
+      var cat = getCat(S.selectedCatId);
+      var can = !!(cat && cat.items.length > 0);
+      area.innerHTML =
+        '<button class="btn primary big" id="btnStart"' + (can ? "" : " disabled") + ">开始抽取</button>" +
+        (can ? "" : '<p class="hint" style="text-align:center;margin-top:12px">这个大类还没有选项，去「池子」里加几个。</p>');
+      return;
+    }
+
+    var r = S.round;
+
+    if (r.status === "accepted") {
+      area.innerHTML =
+        '<div class="result-box accepted">' +
+          '<div class="result-label">本轮结果</div>' +
+          '<div class="result-name">' + esc(r.current) + "</div>" +
+          '<div class="result-meta">' + esc(r.catName) +
+            (r.rejected.length ? " · 排除了 " + r.rejected.length + " 个" : "") + "</div>" +
+        "</div>" +
+        '<button class="btn primary big" id="btnAgain">再抽一轮</button>';
+      return;
+    }
+
+    if (r.status === "over") {
+      area.innerHTML =
+        '<div class="result-box over">' +
+          '<div class="result-label">本轮结束</div>' +
+          '<div class="result-name small">这个大类已经抽完了</div>' +
+          '<div class="result-meta">「' + esc(r.catName) + "」里 " + r.rejected.length + " 个选项都被排除了</div>" +
+        "</div>" +
+        '<button class="btn primary big" id="btnAgain">重新选大类</button>';
+      return;
+    }
+
+    var left = r.remaining.length;
+    var bits = [esc(r.catName), left > 0 ? "剩余 " + left + " 个" : "最后一个"];
+    if (r.rejected.length) bits.push("已排除 " + r.rejected.length + " 个");
+
+    area.innerHTML =
+      '<div class="result-box">' +
+        '<div class="result-label">抽到</div>' +
+        '<div class="result-name' + (S.rolling ? " rolling" : "") + '" id="rollingText">' +
+          esc(S.rolling ? "…" : r.current) + "</div>" +
+        '<div class="result-meta">' + bits.join(" · ") + "</div>" +
+      "</div>" +
+      '<div class="actions">' +
+        '<button class="btn ghost" id="btnReject"' + (S.rolling ? " disabled" : "") + ">不行，换一个</button>" +
+        '<button class="btn primary" id="btnAccept"' + (S.rolling ? " disabled" : "") + ">就它了</button>" +
+      "</div>" +
+      (r.rejected.length ? '<div class="rejected-line">已排除：<b>' + r.rejected.map(esc).join("、") + "</b></div>" : "");
+  }
+
+  function renderHistory() {
+    var wrap = $("histWrap"), list = $("histList");
+    if (!S.history.length) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    var html = "";
+    for (var i = 0; i < Math.min(S.history.length, 5); i++) {
+      var h = S.history[i];
+      var d = new Date(h.t || Date.now());
+      html += '<div class="hist-item"><span>' + esc(h.item) + '</span><span class="c">' +
+        esc(h.cat) + " · " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + "</span></div>";
+    }
+    list.innerHTML = html;
+  }
+
+  function renderDraw() {
+    renderChips();
+    renderDrawArea();
+    renderHistory();
+  }
+
+  /* ---------- 渲染：池子页 ---------- */
+  function renderPool() {
+    var wrap = $("poolList");
+    if (!S.pool.length) {
+      wrap.innerHTML = '<p class="hint" style="margin-top:14px">还没有大类，点下面按钮新建一个。</p>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < S.pool.length; i++) {
+      var c = S.pool[i], opts = "";
+      if (c.items.length) {
+        for (var j = 0; j < c.items.length; j++) {
+          opts += '<div class="opt-row">' +
+            '<input class="opt-input" data-id="' + c.id + '" data-i="' + j + '" value="' + esc(c.items[j]) + '" maxlength="24">' +
+            '<button class="icon-btn" data-delopt="' + c.id + '" data-i="' + j + '">×</button></div>';
+        }
+      } else {
+        opts = '<p class="hint small" style="padding:8px 2px">还没有选项</p>';
+      }
+      html +=
+        '<div class="cat-card" data-id="' + c.id + '">' +
+          '<div class="cat-head">' +
+            '<input class="cat-name" data-id="' + c.id + '" value="' + esc(c.name) + '" maxlength="12" placeholder="大类名称">' +
+            '<button class="icon-btn danger" data-delcat="' + c.id + '">删除</button>' +
+          "</div>" +
+          '<div class="opt-list">' + opts + "</div>" +
+          '<div class="add-row">' +
+            '<input class="new-opt" data-id="' + c.id + '" placeholder="加一个选项，回车确认">' +
+            '<button class="btn mini" data-addopt="' + c.id + '">添加</button>' +
+          "</div>" +
+        "</div>";
+    }
+    wrap.innerHTML = html;
+  }
+
+  function render() {
+    renderStatus();
+    renderDraw();
+    renderSyncCard();
+    renderPool();
+  }
+
+  /* ---------- 弹窗 ---------- */
+  function modal(html) {
+    $("modalBody").innerHTML = html;
+    $("modal").hidden = false;
+  }
+  function closeModal() { $("modal").hidden = true; }
+
+  function openCloudModal() {
+    modal(
+      '<div class="modal-title">开启云端共享</div>' +
+      '<p class="hint">用免费的 Supabase 存池子。一次配置，之后你和朋友共用一个房间。' +
+      "整个流程 5 分钟左右。</p>" +
+      '<div class="step">第 1 步 · 在 supabase.com 注册并新建项目</div>' +
+      '<pre class="sql" id="sqlBox">' + esc(SQL_TEXT) + "</pre>" +
+      '<button class="btn mini ghost" data-act="copy-sql" style="margin-top:8px">复制建表语句</button>' +
+      '<div class="step">第 2 步 · 打开项目左侧 SQL Editor，粘贴上面这段并 Run</div>' +
+      '<div class="step">第 3 步 · 到 Project Settings → API，复制下面两项</div>' +
+      '<input type="text" id="cfgUrl" placeholder="Project URL，形如 https://xxxx.supabase.co" value="' + esc(S.sync.url) + '">' +
+      '<input type="password" id="cfgKey" placeholder="anon public key" value="' + esc(S.sync.key) + '">' +
+      '<div class="modal-actions">' +
+        '<button class="btn ghost" data-act="close">取消</button>' +
+        '<button class="btn primary" data-act="save-cloud">保存</button>' +
+      "</div>"
+    );
+  }
+
+  function openJoinModal() {
+    modal(
+      '<div class="modal-title">加入房间</div>' +
+      '<p class="hint">输入朋友给你的 6 位房间码。加入后，你的池子会被云端那份替换（旧数据会留一份备份）。</p>' +
+      '<input type="text" id="joinInput" placeholder="例如 8K3M2P" maxlength="6" style="text-transform:uppercase;font-size:18px;letter-spacing:3px">' +
+      '<div class="modal-actions">' +
+        '<button class="btn ghost" data-act="close">取消</button>' +
+        '<button class="btn primary" data-act="do-join">加入</button>' +
+      "</div>"
+    );
+  }
+
+  function showConflict(row) {
+    S.conflict = row;
+    modal(
+      '<div class="modal-title">云端已被别人改过</div>' +
+      '<p class="hint">你手上的池子和云端的版本对不上。为了避免覆盖掉朋友的改动，请选择一种处理方式：</p>' +
+      '<div class="modal-actions col">' +
+        '<button class="btn ghost" data-act="conflict-pull">用云端的（放弃我这次的改动）</button>' +
+        '<button class="btn primary" data-act="conflict-push">用我这份覆盖云端</button>' +
+        '<button class="btn ghost" data-act="close">先不管</button>' +
+      "</div>"
+    );
+  }
+
+  function openBackupModal() {
+    modal(
+      '<div class="modal-title">备份 / 恢复</div>' +
+      '<p class="hint">下面是当前池子内容，可全选复制保存；也可以把之前保存的内容粘进来点「导入」。</p>' +
+      '<textarea id="backupText" rows="8" spellcheck="false">' + esc(JSON.stringify(S.pool, null, 2)) + "</textarea>" +
+      '<div class="modal-actions">' +
+        '<button class="btn ghost" data-act="copy-backup">复制</button>' +
+        '<button class="btn ghost" data-act="do-import">导入</button>' +
+        '<button class="btn primary" data-act="close">关闭</button>' +
+      "</div>"
+    );
+  }
+
+  /* ---------- 分享 ---------- */
+  function shareLink() {
+    if (location.protocol === "file:") return "";
+    var base = location.origin + location.pathname;
+    var p = new URLSearchParams();
+    p.set("room", S.sync.room);
+    p.set("u", S.sync.url);
+    p.set("k", S.sync.key);
+    return base + "?" + p.toString();
+  }
+
+  function newRoomCode() {
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    var out = "";
+    for (var i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  /* ---------- 事件 ---------- */
+  $("chips").addEventListener("click", function (e) {
+    var b = e.target.closest(".chip");
+    if (!b) return;
+    S.selectedCatId = b.getAttribute("data-cat");
+    renderDraw();
+  });
+
+  $("drawArea").addEventListener("click", function (e) {
+    var t = e.target.closest("button");
+    if (!t) return;
+    if (t.id === "btnStart") startRound(S.selectedCatId);
+    else if (t.id === "btnReject") rejectCurrent();
+    else if (t.id === "btnAccept") acceptCurrent();
+    else if (t.id === "btnAgain") resetRound();
+  });
+
+  $("statusPill").addEventListener("click", function () {
+    switchTab("pool");
+  });
+
+  $("syncCard").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]");
+    if (!t) return;
+    var act = t.getAttribute("data-act");
+
+    if (act === "open-cloud") { openCloudModal(); }
+    else if (act === "create") {
+      if (!cloudReady()) { openCloudModal(); return; }
+      var code = newRoomCode();
+      setStatus("syncing");
+      cloudInsert(code, docOf()).then(function (r) {
+        S.sync.room = code;
+        S.sync.version = r.version;
+        S.sync.lastSync = Date.now();
+        saveSync();
+        setStatus("ok");
+        render();
+        toast("房间 " + code + " 已创建");
+      }).catch(function (err) {
+        setStatus("error");
+        toast(err.message || "创建房间失败");
+      });
+    }
+    else if (act === "join") {
+      openJoinModal();
+    }
+    else if (act === "pull") { pull(false); }
+    else if (act === "share") {
+      var link = shareLink();
+      if (!link) { toast("部署到网上后才能分享链接"); return; }
+      copyText(link, "分享链接已复制，发给朋友即可");
+    }
+    else if (act === "leave") {
+      if (!confirm("退出房间？之后改动只保存在本机，不再同步。")) return;
+      S.sync.room = ""; S.sync.version = 0;
+      saveSync(); setStatus("off"); render();
+    }
+  });
+
+  $("modalBody").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]");
+    if (!t) return;
+    var act = t.getAttribute("data-act");
+
+    if (act === "close") { closeModal(); return; }
+
+    if (act === "copy-sql") { copyText(SQL_TEXT, "建表语句已复制"); return; }
+
+    if (act === "save-cloud") {
+      var u = ($("cfgUrl").value || "").trim().replace(/\/+$/, "");
+      var k = ($("cfgKey").value || "").trim();
+      if (!/^https?:\/\//.test(u)) { toast("Project URL 要以 https:// 开头"); return; }
+      if (k.length < 20) { toast("anon key 看起来不对"); return; }
+      S.sync.url = u; S.sync.key = k; S.sync.version = 0;
+      saveSync(); closeModal(); setStatus("idle"); render();
+      toast("配置已保存");
+      return;
+    }
+
+    if (act === "do-join") {
+      var code = ($("joinInput").value || "").trim().toUpperCase();
+      if (code.length !== 6) { toast("请输入 6 位房间码"); return; }
+      if (!cloudReady()) { closeModal(); openCloudModal(); return; }
+      setStatus("syncing");
+      cloudGet(code).then(function (row) {
+        if (!row) { setStatus("idle"); toast("没有找到这个房间"); return; }
+        S.sync.room = code;
+        S.sync.version = row.version;
+        S.sync.lastSync = Date.now();
+        saveSync();
+        applyDoc(row.data, true);
+        setStatus("ok");
+        closeModal(); render();
+        toast("已加入房间 " + code);
+      }).catch(function (err) {
+        setStatus("error");
+        toast(err.message || "加入失败");
+      });
+      return;
+    }
+
+    if (act === "conflict-pull") {
+      if (S.conflict) {
+        applyDoc(S.conflict.data, true);
+        S.sync.version = S.conflict.version;
+        S.sync.lastSync = Date.now();
+        saveSync(); setStatus("ok"); closeModal(); render();
+        toast("已用云端版本覆盖");
+      }
+      return;
+    }
+
+    if (act === "conflict-push") {
+      var row = S.conflict;
+      if (!row) return;
+      setStatus("syncing");
+      cloudPatch(S.sync.room, docOf(), row.version).then(function (r) {
+        if (!r) { setStatus("error"); toast("保存失败，请稍后重试"); return; }
+        S.sync.version = r.version;
+        S.sync.lastSync = Date.now();
+        saveSync(); setStatus("ok"); closeModal(); render();
+        toast("已用你的版本覆盖云端");
+      }).catch(function (err) {
+        setStatus("error"); toast(err.message || "保存失败");
+      });
+      return;
+    }
+
+    if (act === "copy-backup") {
+      copyText($("backupText").value, "已复制");
+      return;
+    }
+
+    if (act === "do-import") {
+      var txt = ($("backupText").value || "").trim();
+      var data;
+      try { data = JSON.parse(txt); } catch (e) { toast("格式不对，需要是 JSON"); return; }
+      var next = normalizePool(data);
+      if (!next.length) { toast("里面没有可用的大类"); return; }
+      if (!confirm("导入会覆盖当前池子，继续？")) return;
+      S.pool = next;
+      S.selectedCatId = S.pool[0].id;
+      S.round = null;
+      markDirty(); render(); closeModal();
+      toast("已导入");
+      return;
+    }
+  });
+
+  $("modal").addEventListener("click", function (e) {
+    if (e.target === $("modal")) closeModal();
+  });
+
+  /* 池子编辑 */
+  $("poolList").addEventListener("click", function (e) {
+    var delCat = e.target.closest("[data-delcat]");
+    if (delCat) {
+      var id = delCat.getAttribute("data-delcat");
+      var cat = getCat(id);
+      if (cat && confirm('删除大类「' + cat.name + "」及其中 " + cat.items.length + " 个选项？")) {
+        S.pool = S.pool.filter(function (c) { return c.id !== id; });
+        if (S.selectedCatId === id) S.selectedCatId = S.pool[0] ? S.pool[0].id : null;
+        markDirty(); render();
+      }
+      return;
+    }
+    var delOpt = e.target.closest("[data-delopt]");
+    if (delOpt) {
+      var c = getCat(delOpt.getAttribute("data-delopt"));
+      var idx = parseInt(delOpt.getAttribute("data-i"), 10);
+      if (c) { c.items.splice(idx, 1); markDirty(); render(); }
+      return;
+    }
+    var addOpt = e.target.closest("[data-addopt]");
+    if (addOpt) { addOptTo(addOpt.getAttribute("data-addopt")); }
+  });
+
+  $("poolList").addEventListener("input", function (e) {
+    var el = e.target;
+    if (el.classList.contains("opt-input")) {
+      var c = getCat(el.getAttribute("data-id"));
+      var i = parseInt(el.getAttribute("data-i"), 10);
+      if (c && c.items[i] !== undefined) { c.items[i] = el.value; markDirty(); renderChips(); }
+    } else if (el.classList.contains("cat-name")) {
+      var c2 = getCat(el.getAttribute("data-id"));
+      if (c2) { c2.name = el.value; markDirty(); renderChips(); }
+    }
+  });
+
+  $("poolList").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList.contains("new-opt")) {
+      e.preventDefault();
+      addOptTo(e.target.getAttribute("data-id"));
+    }
+  });
+
+  function addOptTo(catId) {
+    var cat = getCat(catId);
+    if (!cat) return;
+    var input = document.querySelector('.new-opt[data-id="' + catId + '"]');
+    var val = input ? input.value.trim() : "";
+    if (!val) { if (input) input.focus(); return; }
+    if (cat.items.indexOf(val) !== -1) { toast("这个选项已经有了"); return; }
+    cat.items.push(val);
+    markDirty(); render();
+    var again = document.querySelector('.new-opt[data-id="' + catId + '"]');
+    if (again) again.focus();
+  }
+
+  $("btnAddCat").addEventListener("click", function () {
+    var c = { id: uid(), name: "新大类", items: [] };
+    S.pool.push(c);
+    if (!S.selectedCatId) S.selectedCatId = c.id;
+    markDirty(); render();
+    var el = document.querySelector('.cat-name[data-id="' + c.id + '"]');
+    if (el) { el.focus(); el.select(); }
+  });
+
+  $("btnBackup").addEventListener("click", openBackupModal);
+
+  function switchTab(t) {
+    S.tab = t;
+    var tabs = document.querySelectorAll(".tabbar .tab");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle("on", tabs[i].getAttribute("data-tab") === t);
+    }
+    $("tab-draw").hidden = t !== "draw";
+    $("tab-pool").hidden = t !== "pool";
+    $("subTitle").textContent = t === "draw" ? "选一个大类，抽到满意为止" : "大类和选项都可以随时改";
+    if (t === "draw") renderDraw();
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelector(".tabbar").addEventListener("click", function (e) {
+    var b = e.target.closest(".tab");
+    if (b) switchTab(b.getAttribute("data-tab"));
+  });
+
+  /* ---------- 启动 ---------- */
+  boot();
+  render();
+})();
+</script>
+</body>
+</html>
